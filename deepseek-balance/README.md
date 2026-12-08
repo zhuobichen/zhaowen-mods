@@ -23,7 +23,7 @@ DeepSeek ¥14.70 · 1m ago · 5h ? ? 0.34 1.20 0.00
 ## 安装
 
 ```
-/plugin install deepseek-balance --marketplace zhuobichen/zhaowen-claudemod
+/plugin install deepseek-balance --marketplace zhuobichen/zhaowen-mods
 ```
 
 装的是**目录**（不是快照），改完源码**下一个会话**生效；当前会话里可以敲 `/reload-plugins` 立刻生效，不用重装。

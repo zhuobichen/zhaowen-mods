@@ -17,7 +17,7 @@
 ## 装
 
 ```
-/plugin install moon-band --marketplace zhuobichen/zhaowen-claudemod
+/plugin install moon-band --marketplace zhuobichen/zhaowen-mods
 ```
 
 ## 朝代

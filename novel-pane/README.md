@@ -20,7 +20,7 @@
 ## 装
 
 ```
-/plugin install novel-pane --marketplace zhuobichen/zhaowen-claudemod
+/plugin install novel-pane --marketplace zhuobichen/zhaowen-mods
 ```
 
 ## 用

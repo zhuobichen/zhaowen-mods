@@ -1,3 +1,7 @@
 # 引擎加载 mod 时自己铺进来的东西（开发目录才有，不该进仓库）
 **/.claude-plugin/types/
 node_modules/
+
+# Codex 侧（原 zhaowen-codexplugin 的规则）
+*.log
+.DS_Store
