@@ -1,6 +1,6 @@
 # 我装了哪些 mod —— 索引与复现
 
-这份是**一台新机器照着做就能把这套 Claude Code 配置装回来**的清单。本仓库（`zhuobichen/zhaowen-claudemod`）只负责**我们自己写的 mod**；别人的 mod 也记在这儿，但来源是别处（见第 3 节）。
+这份是**一台新机器照着做就能把这套 Claude Code 配置装回来**的清单。本仓库（`zhuobichen/zhaowen-mods`，2026-12 由 `zhaowen-claudemod` 改名；Codex 插件也在本仓库，见 README）只负责**我们自己写的 mod**；别人的 mod 也记在这儿，但来源是别处（见第 3 节）。
 
 - 自己的 mod：3 个，都在本仓库，就是 **第 2 节**
 - 别人的 mod：1 个（`context-view`），**不在本仓库**，第 3 节给的是它自己的 GitHub 地址
@@ -9,19 +9,19 @@
 ## 1. 新机器怎么装
 
 ```bash
-git clone git@github.com:zhuobichen/zhaowen-claudemod.git
+git clone git@github.com:zhuobichen/zhaowen-mods.git
 ```
 
 然后在 Claude Code 里（本地那份克隆就是 marketplace 的**源**）：
 
 ```
-/plugin marketplace add D:\github_project\ZhaoWen_GitHub维护\zhaowen-claudemod
+/plugin marketplace add D:\github_project\ZhaoWen_GitHub维护\zhaowen-mods
 /plugin install deepseek-balance --marketplace zhaowen-claudemod
 /plugin install moon-band --marketplace zhaowen-claudemod
 /plugin install novel-pane --marketplace zhaowen-claudemod
 ```
 
-（从别人机器上装，走 GitHub 也行：`/plugin marketplace add zhuobichen/zhaowen-claudemod`。）
+（从别人机器上装，走 GitHub 也行：`/plugin marketplace add zhuobichen/zhaowen-mods`。）
 
 **为什么指本地文件夹而不是 GitHub**：装的是**目录**不是快照 —— 改完源码下一个会话生效，会话里 `/reload-plugins` 立刻生效；`git pull` 就是更新。指 GitHub 的话每次要重新拉。
 
@@ -59,6 +59,7 @@ git clone git@github.com:zhuobichen/zhaowen-claudemod.git
 | **MCP 服务**（15 个：小红书、B站、热榜、会话检索、识图生图…） | `zhuobichen/zhaowen-mcp` | 拉下来按那个仓库的 README 装；本机的注册写在 `~/.claude.json`（`mcpServers` 的 `args`/`env` 各一份路径） |
 | **api key、MCP 路径、权限** | **不在任何仓库**，在 `~/.claude/settings.json` / `~/.claude.json` | 手动抄，或另做一份脱敏模板 |
 | **书**（公版小说） | 不在仓库 | 重新下，或从旧机器拷 `D:\books\` |
+| **Codex 插件**（`deepseek-balance` 的 Codex 版） | 本仓库 `plugins/` | Claude 侧不用管；Codex 侧见 README「装：Codex」 |
 
 ## 5. 在这台机器上改 mod
 
@@ -77,4 +78,4 @@ git push origin main
 ```
 
 推送走哪条当场看：2026-10-15 实测 HTTPS(github.com:443) 被 reset、SSH 通，所以 remote 是
-`git@github.com:zhuobichen/zhaowen-claudemod.git`，密钥用 `~/.ssh/id_github`。哪天反过来就用 HTTPS。
+`git@github.com:zhuobichen/zhaowen-mods.git`，密钥用 `~/.ssh/id_github`。哪天反过来就用 HTTPS。
