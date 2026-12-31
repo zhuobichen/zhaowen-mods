@@ -36,7 +36,7 @@ Claude Code 的 `session.usage()` 报的是**订阅套餐**的 5 小时／7 天�
 
 ## key 从哪来
 
-仅当 `ANTHROPIC_BASE_URL` 指向 `https://api.deepseek.com` 或其子路径时查询余额。按顺序找两个环境变量，**只用不存、不打印**：
+只认官方 HTTPS 主机：`ANTHROPIC_BASE_URL` 必须是 `https://api.deepseek.com` 本身或其子路径（如 `/anthropic`），判定就是 `^https:\/\/api\.deepseek\.com(?:\/|$)` —— 不是「地址里出现 deepseek 就算」。其它主机一律不说话、一个请求都不发，包括 `http://` 明文地址和 `api.deepseek.com.example` 这类仿冒域名。按顺序找两个环境变量，**只用不存、不打印**：
 
 1. `ANTHROPIC_AUTH_TOKEN` —— 本会话实际计费的那把（settings.json 的 `env` 里配的）
 2. `DEEPSEEK_API_KEY` —— 兜底
@@ -48,7 +48,7 @@ Claude Code 的 `session.usage()` 报的是**订阅套餐**的 5 小时／7 天�
 - 一次刷新失败**不会**把已经读到的好数字擦掉：数字和它的**读取时间**一起留着，后面标 `· 12m ago · refresh failed: HTTP 500`。旧的数就显示成旧的，不会假装是刚读的。
 - 返回体不是 JSON、账户报 `is_available: false`、HTTP 非 200 —— 各说各的原因，不会读成 0。
 - 汇率符号只认 CNY/USD；其它币种原样带出代码（`1200 JPY`），不猜符号。
-- **接在别的端点的会话里它闭嘴，且一个请求都不发**（看 `ANTHROPIC_BASE_URL` 里有没有 deepseek），不会在 Anthropic 的会话里刷一行没用的字。
+- **接在别的端点的会话里它闭嘴，且一个请求都不发**（`ANTHROPIC_BASE_URL` 不是 `https://api.deepseek.com` 本身或其子路径时），不会在 Anthropic 的会话里刷一行没用的字。
 
 ## 和别的 meter 共存
 

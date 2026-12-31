@@ -31,7 +31,7 @@ git clone git@github.com:zhuobichen/zhaowen-mods.git
 
 | mod | 版本 | 干什么 | 前提 |
 | --- | --- | --- | --- |
-| [deepseek-balance](./deepseek-balance) | 0.1.0 | 提示行上面一行：DeepSeek 余额 + 最近五个整点每小时花多少，5 分钟自刷，`/balance` 手动读 | 会话要接在 DeepSeek 上。key 读 `ANTHROPIC_AUTH_TOKEN`（`settings.json` 的 `env` 里那把），兜底 `DEEPSEEK_API_KEY`；`ANTHROPIC_BASE_URL` 里没有 deepseek 时它闭嘴且不发请求 |
+| [deepseek-balance](./deepseek-balance) | 0.1.0 | 提示行上面一行：DeepSeek 余额 + 最近五个整点每小时花多少，5 分钟自刷，`/balance` 手动读 | 会话要接在 DeepSeek 上。key 读 `ANTHROPIC_AUTH_TOKEN`（`settings.json` 的 `env` 里那把），兜底 `DEEPSEEK_API_KEY`；只认官方 HTTPS 主机 `https://api.deepseek.com`（含子路径），其它主机（含 `http://` 与仿冒域名）它闭嘴且不发请求 |
 | [moon-band](./moon-band) | 0.1.0 | 提示行上面一行：月相 + 月龄 + 一句古诗（每分钟换），`/moon` 收起 | 无。月相查相时刻表，覆盖到 2026-12-31，表外标 `≈` |
 | [novel-pane](./novel-pane) | 0.8.0 | 会话里开一个可折叠窗格读书：`/novel <文件>`，一次一屏、控件就是窗格第一行，进度另钉在提示框下面，读到哪按文件记住 | 文件走 `$.fs.read`，**单文件上限 4 MiB**；翻页靠按钮和滚轮，不用键盘焦点 |
 

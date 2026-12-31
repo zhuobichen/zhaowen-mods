@@ -45,6 +45,11 @@ const quietly = async <T,>(work: () => Promise<T>): Promise<T | null> => {
 /**
  * Whether this session is the one the meter speaks for.
  *
+ * Only the official HTTPS host counts — `https://api.deepseek.com` itself or a
+ * subpath of it, which is exactly what the regex below says. A look-alike host
+ * (`api.deepseek.com.example`), the plain `http://` scheme, or any other
+ * provider is not "a URL that happens to mention deepseek".
+ *
  * A session pointed at another endpoint has no DeepSeek balance to show, and
  * saying "no key found" there would be noise about a thing that was never
  * meant to work: it stays quiet instead, and makes no request.
