@@ -16,11 +16,10 @@ const SERVER_NAME = 'deepseek-balance'
 const SERVER_VERSION = '0.1.0'
 
 /** 找 key 的顺序：环境变量优先，最后回退到 Claude Code 的 settings。 */
-const KEY_VARS = ['DEEPSEEK_API_KEY', 'ANTHROPIC_AUTH_TOKEN']
+const KEY_VARS = ['DEEPSEEK_API_KEY']
 
 /**
- * Claude Code 的 settings.json 里也放着一个 DeepSeek key（它被配成 Anthropic 兼容端点）。
- * 已经装过 Claude mod 的人不必再配一遍环境变量——这条就是给他用的。
+ * 只允许明确指定给 DeepSeek 的密钥。其他提供商的会话令牌不应发送到余额端点。
  */
 const settingsKeyOf = () => {
   try {
@@ -31,7 +30,7 @@ const settingsKeyOf = () => {
     for (const name of KEY_VARS) {
       const value = env[name]
 
-      if (typeof value === 'string' && value !== '') return { value, source: `${path} env.${name}` }
+      if (typeof value === 'string' && value.trim() !== '') return { value: value.trim(), source: `Claude Code settings env.${name}` }
     }
   } catch {
     // 没装过 Claude Code、或者文件坏了：跳过
@@ -45,7 +44,7 @@ const keyOf = () => {
   for (const name of KEY_VARS) {
     const value = process.env[name]
 
-    if (typeof value === 'string' && value !== '') return { value, source: `环境变量 ${name}` }
+    if (typeof value === 'string' && value.trim() !== '') return { value: value.trim(), source: `环境变量 ${name}` }
   }
 
   return settingsKeyOf()
@@ -59,6 +58,11 @@ const amountOf = (currency, total) => {
   return currency === undefined || currency === '' ? total : `${total} ${currency}`
 }
 
+// Number(null), Number(false) and Number('') would all invent a zero.
+const isAmount = value =>
+  (typeof value === 'number' || (typeof value === 'string' && /^-?\d+(?:\.\d+)?$/.test(value))) &&
+  Number.isFinite(Number(value))
+
 /** 查一次余额，返回给模型看的文本。 */
 const readBalance = async () => {
   const found = keyOf()
@@ -67,53 +71,50 @@ const readBalance = async () => {
     return {
       text:
         `没有找到 DeepSeek 的 API key。查过：环境变量 ${KEY_VARS.join(' / ')}、` +
-        `以及 ${join(homedir(), '.claude', 'settings.json')} 里的 env。` +
+        '以及 ~/.claude/settings.json 里的 env。' +
         `把 key 放进环境变量 DEEPSEEK_API_KEY 后重启 Codex（MCP 子进程只在启动时读环境变量）。`,
       isError: true,
     }
   }
 
-  let response
-
+  let body
   try {
-    response = await fetch(BALANCE_URL, { headers: { Authorization: `Bearer ${found.value}` } })
+    const response = await fetch(BALANCE_URL, {
+      headers: { Authorization: `Bearer ${found.value}` },
+      signal: AbortSignal.timeout(15000),
+    })
+    if (!response.ok) {
+      const hint = response.status === 401 ? `（密钥来源为 ${found.source}）` : ''
+      await response.body?.cancel()
+      return { text: `DeepSeek 返回 HTTP ${response.status}${hint}`, isError: true }
+    }
+    body = await response.text()
   } catch (error) {
-    return { text: `请求失败：${error instanceof Error ? error.message : String(error)}`, isError: true }
-  }
-
-  const body = await response.text()
-
-  if (!response.ok) {
-    // 401 时把 key 的来源说出来，方便判断是不是用错了那把 key（不打印 key 本身）
-    const hint = response.status === 401 ? `（key 来自：${found.source}）` : ''
-
-    return { text: `DeepSeek 返回 HTTP ${response.status}${hint}：${body.slice(0, 300)}`, isError: true }
+    const text = error?.name === 'TimeoutError' ? 'DeepSeek 请求超时。' : '无法读取 DeepSeek 响应。'
+    return { text, isError: true }
   }
 
   let payload
-
   try {
     payload = JSON.parse(body)
   } catch {
-    return { text: `返回的不是 JSON：${body.slice(0, 300)}`, isError: true }
+    return { text: 'DeepSeek 响应格式无效。', isError: true }
   }
-
   if (payload?.is_available === false) {
-    return { text: '这个账号报告“没有可用余额”（is_available=false）。', isError: false }
+    return { text: '账户报告没有可用余额。', isError: false }
   }
-
-  const info = payload?.balance_infos?.[0]
-  const total = Number(info?.total_balance)
-
-  if (info?.total_balance === undefined || !Number.isFinite(total)) {
-    return { text: `返回里没有余额字段：${body.slice(0, 300)}`, isError: true }
+  const balances = payload?.balance_infos
+  if (!Array.isArray(balances) || !balances.length ||
+      balances.some(info => !isAmount(info?.total_balance) ||
+        typeof info.currency !== 'string' || !/^[A-Z]{3}$/.test(info.currency))) {
+    return { text: '未获得有效的余额与币种。', isError: true }
   }
-
-  const lines = [`可用余额：${amountOf(info.currency, info.total_balance)}`]
-
-  if (info.granted_balance !== undefined) lines.push(`赠送余额：${info.granted_balance}`)
-  if (info.topped_up_balance !== undefined) lines.push(`充值余额：${info.topped_up_balance}`)
-
+  const lines = []
+  for (const info of balances) {
+    lines.push(`可用余额：${amountOf(info.currency, info.total_balance)}`)
+    if (isAmount(info.granted_balance)) lines.push(`赠送余额：${amountOf(info.currency, info.granted_balance)}`)
+    if (isAmount(info.topped_up_balance)) lines.push(`充值余额：${amountOf(info.currency, info.topped_up_balance)}`)
+  }
   return { text: lines.join('\n'), isError: false }
 }
 
@@ -136,8 +137,12 @@ const fail = (id, code, message) => send({ jsonrpc: '2.0', id, error: { code, me
 
 /** 处理一条消息；通知（没有 id）不回。 */
 const handle = async message => {
+  if (message?.jsonrpc !== '2.0' || typeof message.method !== 'string') {
+    fail(null, -32600, 'invalid request')
+    return
+  }
   const { id, method, params } = message
-  const isNotification = id === undefined || id === null
+  if (id === undefined) return
 
   if (method === 'initialize') {
     reply(id, {
@@ -182,8 +187,6 @@ const handle = async message => {
     return
   }
 
-  if (isNotification) return
-
   fail(id, -32601, `method not found: ${String(method)}`)
 }
 
@@ -218,16 +221,15 @@ process.stdin.on('data', chunk => {
 
         pending += 1
         void handle(message)
-          .catch(error => {
-            process.stderr.write(`${SERVER_NAME}: handler failed: ${error instanceof Error ? error.message : String(error)}\n`)
+          .catch(() => {
+            if (message?.id !== undefined) fail(message.id, -32603, 'internal error')
           })
           .finally(() => {
             pending -= 1
             maybeExit()
           })
-      } catch (error) {
-        // 一行坏 JSON 不该弄死整个服务
-        process.stderr.write(`${SERVER_NAME}: bad line: ${error instanceof Error ? error.message : String(error)}\n`)
+      } catch {
+        fail(null, -32700, 'parse error')
       }
     }
 

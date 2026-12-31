@@ -52,7 +52,7 @@ const quietly = async <T,>(work: () => Promise<T>): Promise<T | null> => {
 const speaksForSession = async ($: EngineInterface): Promise<boolean> => {
   const baseUrl = await quietly(() => $.env.get('ANTHROPIC_BASE_URL'))
 
-  return /deepseek/i.test(baseUrl ?? '')
+  return /^https:\/\/api\.deepseek\.com(?:\/|$)/i.test(baseUrl ?? '')
 }
 
 /**
@@ -81,11 +81,10 @@ let isSampling = false
  */
 async function sample($: EngineInterface): Promise<void> {
   if (isSampling) return
-  if (!(await speaksForSession($))) return
-
   isSampling = true
 
   try {
+    if (!(await speaksForSession($))) return
     const nowMs = (await quietly(() => $.clock.now())) ?? 0
     const previous = await quietly(() => read($, reading))
 
@@ -128,7 +127,7 @@ async function sample($: EngineInterface): Promise<void> {
     // the age beside it says how old the figure is rather than passing it off as
     // fresh.
     await update($, reading, () =>
-      next.kind === 'failed' && previous?.kind === 'ok'
+      next.kind === 'failed' && previous?.amount != null
         ? { ...next, amount: previous.amount, total: previous.total, atMs: previous.atMs, hours: previous.hours }
         : next,
     )

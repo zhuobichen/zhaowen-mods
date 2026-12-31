@@ -61,14 +61,15 @@ export const readingOf = (body: string, atMs: number): Reading => {
     return { ...INITIAL, kind: 'failed', atMs, note: 'the answer was not JSON' }
   }
 
-  if (payload.is_available === false) {
+  if (payload?.is_available === false) {
     return { ...INITIAL, kind: 'refused', atMs, note: 'the account reports no available balance' }
   }
 
-  const info = payload.balance_infos?.[0]
+  const info = Array.isArray(payload?.balance_infos) ? payload.balance_infos[0] : undefined
   const total = Number(info?.total_balance)
 
-  if (info?.total_balance === undefined || !Number.isFinite(total)) {
+  if (typeof info?.total_balance !== 'string' || !/^-?\d+(?:\.\d+)?$/.test(info.total_balance)
+      || !Number.isFinite(total) || typeof info.currency !== 'string' || !/^[A-Z]{3}$/.test(info.currency)) {
     return { ...INITIAL, kind: 'failed', atMs, note: 'the answer named no balance' }
   }
 

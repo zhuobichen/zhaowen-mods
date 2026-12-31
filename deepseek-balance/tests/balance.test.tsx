@@ -98,6 +98,14 @@ describe('what one answer comes to', () => {
     expect(reading.note).toContain('no balance')
   })
 
+  test('rejects malformed API values and preserves a real zero', () => {
+    for (const total_balance of [null, false, true, '', '  ', [], '0x10', {}, '1e309']) {
+      expect(readingOf(JSON.stringify({ balance_infos: [{ total_balance }] }), AT).kind).toBe('failed')
+    }
+    expect(readingOf('null', AT).kind).toBe('failed')
+    expect(readingOf(answerWith('0.00'), AT).total).toBe(0)
+  })
+
   test('an unknown currency keeps its code rather than guessing a symbol', () => {
     expect(amountOf('JPY', '1200')).toBe('1200 JPY')
     expect(amountOf(undefined, '5')).toBe('5')

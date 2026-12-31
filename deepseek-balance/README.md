@@ -36,7 +36,7 @@ Claude Code 的 `session.usage()` 报的是**订阅套餐**的 5 小时／7 天�
 
 ## key 从哪来
 
-按顺序找两个环境变量，**只用不存、不打印**：
+仅当 `ANTHROPIC_BASE_URL` 指向 `https://api.deepseek.com` 或其子路径时查询余额。按顺序找两个环境变量，**只用不存、不打印**：
 
 1. `ANTHROPIC_AUTH_TOKEN` —— 本会话实际计费的那把（settings.json 的 `env` 里配的）
 2. `DEEPSEEK_API_KEY` —— 兜底
@@ -62,7 +62,7 @@ hooks/hooks.json             模块清单
 hooks/register.tsx           取数、定时、/balance、提示行那一行
 hooks/balance.ts             解析与措辞，纯函数，没有引擎调用（测试盯的就是它）
 types/index.d.ts             $.state 里那个 reading 的类型契约
-tests/balance.test.tsx       13 条：怎么读答案、怎么措辞、挂上去真的画出来了、别的会话里是否沉默
+tests/balance.test.tsx       怎么读答案、怎么措辞、挂上去真的画出来了、别的会话里是否沉默
 ```
 
 （marketplace 清单在仓库根 `.claude-plugin/marketplace.json`，不在这个目录里。）

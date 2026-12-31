@@ -45,8 +45,9 @@ enabled = true
 `deepseek-balance` 按顺序找，找到就用：
 
 1. 环境变量 `DEEPSEEK_API_KEY`
-2. 环境变量 `ANTHROPIC_AUTH_TOKEN`
-3. `~/.claude/settings.json` 里的 `env.ANTHROPIC_AUTH_TOKEN` —— **给已经装过 Claude Code 版的人**，不用再配一遍
+2. `~/.claude/settings.json` 里的 `env.DEEPSEEK_API_KEY`
+
+Codex 插件不再使用通用的 `ANTHROPIC_AUTH_TOKEN`。如曾依赖该回退，请显式配置专用密钥并重启 Codex。
 
 ## 两边形态不一样（这是两个市场并存的原因）
 
@@ -55,7 +56,7 @@ Codex 没有这个接缝，所以同一个点子只能落在它支持的两种�
 
 | 原 mod（Claude Code） | 在 Codex 里 | 说明 |
 |---|---|---|
-| `deepseek-balance`（画一行余额） | **MCP 工具** `deepseek_balance` + skill + `/balance` | 数字一样，只是从「一直显示」变成「问就查」 |
+| `deepseek-balance`（画一行余额） | **MCP 工具** `deepseek_balance` + skill + `/balance` | Codex 按需查询并分币种显示，Claude Code 提示行展示首个币种 |
 | `moon-band`（月相 + 诗句 + 详解） | skill + 脚本（待做） | 语料与月相表随包，脚本算「这一分钟那一句」 |
 | `novel-pane`（可折叠读书窗格） | skill + 脚本（待做） | 分页读、记位置；没有窗格可画 |
 
