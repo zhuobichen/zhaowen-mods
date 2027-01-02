@@ -7,7 +7,24 @@
 
 > 2026-12-08 由 `zhaowen-claudemod` 改名，并把 `zhaowen-codexplugin` 并入。两个市场的**内部名保留旧名**（原因见文末「命名说明」）。
 
-## 装：Claude Code
+## 兼容表：每个功能在两个客户端上有没有
+
+| 功能（插件名） | Claude Code<br>市场 `zhaowen-claudemod` | Codex<br>市场 `zhaowen-codexplugin` |
+|---|---|---|
+| 账户余额一行（`deepseek-balance`） | ✅ 提示行上方画一行，`/balance` 刷新 | ✅ **但形态不同**：MCP 工具 `deepseek_balance` + skill + `/balance`（Codex 没有提示行接缝） |
+| 月相 + 诗句（`moon-band`） | ✅ 提示行上方一行，`/moon` 收起 | ❌ **尚未提供**（只有 Claude 侧） |
+| 可折叠读书窗格（`novel-pane`） | ✅ `/novel <文件>` 打开，再敲收起 | ❌ **尚未提供**（Codex 没有画窗格的接缝） |
+
+两条硬约束：
+
+1. **不要拿 Claude 的安装命令去装 Codex 侧的东西**——两个客户端读的是两份不同清单（`.claude-plugin/marketplace.json` 与 `.agents/plugins/marketplace.json`）。
+2. **同名 ≠ 同一份东西**：两边都有的 `deepseek-balance` 是两份独立实现（Claude 侧画一行、Codex 侧是工具），别混着排错。
+
+上表依据：Claude 市场清单列了 3 个（`deepseek-balance` / `moon-band` / `novel-pane`），Codex 市场清单只列了 1 个（`deepseek-balance`）——见 `.claude-plugin/marketplace.json` 第 8–24 行、`.agents/plugins/marketplace.json` 第 6–19 行，以及 `plugins/` 下实际只有 `deepseek-balance/`。
+
+## 装：Claude Code（先只装一个，不需要任何密钥）
+
+最短路径先只试 `moon-band`——它**纯装饰，不碰 API key**，不用先配余额密钥：
 
 ```bash
 git clone git@github.com:zhuobichen/zhaowen-mods.git
@@ -16,10 +33,20 @@ git clone git@github.com:zhuobichen/zhaowen-mods.git
 然后在 Claude Code 里（本地那份克隆就是 marketplace 的**源**）：
 
 ```
-/plugin marketplace add <本仓库路径>
-/plugin install deepseek-balance --marketplace zhaowen-claudemod
-/plugin install moon-band --marketplace zhaowen-claudemod
-/plugin install novel-pane --marketplace zhaowen-claudemod
+/plugin marketplace add <本仓库绝对路径>
+/plugin install moon-band@zhaowen-claudemod
+```
+
+`zhaowen-claudemod` 就是 `.claude-plugin/marketplace.json` 第 2 行的 `"name"`，也是插件登记名里的市场部分（`moon-band@zhaowen-claudemod`）。
+
+**成功信号**：提示行上方多出一行月相 + 诗句，`/moon` 能收起、再敲展开。
+（仓库别处旧文档写的等价形式是 `/plugin install moon-band --marketplace zhaowen-claudemod`，两种都指向同一个市场。）
+
+确认这行能出来之后，再按需装另外两个：
+
+```
+/plugin install novel-pane@zhaowen-claudemod
+/plugin install deepseek-balance@zhaowen-claudemod     # 这个需要 DEEPSEEK_API_KEY，见「密钥从哪来」
 ```
 
 从别的机器装，走 GitHub 也行：`/plugin marketplace add zhuobichen/zhaowen-mods`。
@@ -38,9 +65,37 @@ source = '<本仓库的本地路径>'
 enabled = true
 ```
 
-重启 Codex，敲 `/balance`。
+**这个键是怎么来的**（`插件名@市场名`，两段都能在仓库里查到）：
 
-### 密钥从哪来
+| 键的一段 | 值 | 出处 |
+|---|---|---|
+| 插件名 | `deepseek-balance` | `.agents/plugins/marketplace.json` 第 8 行 `"name"`；也是 `plugins/deepseek-balance/.codex-plugin/plugin.json` 第 2 行 |
+| 市场名 | `zhaowen-codexplugin` | `.agents/plugins/marketplace.json` 第 2 行 `"name"`（同一个名字也是上面 `[marketplaces.…]` 那个键） |
+
+重启 Codex，敲 `/balance`，或直接问「我还有多少余额」让它调 `deepseek_balance` 工具。
+
+> Codex 侧目前**只有** `deepseek-balance` 这一个插件；上表里 `moon-band` / `novel-pane` 标了「尚未提供」，别照 Claude 的装法往 Codex 里塞。
+
+## 排错：先查装没装上，最后才看密钥
+
+**顺序很重要**——「没装上」和「缺凭据」的现象看起来都像"它不工作"，但其实完全不是一回事：
+
+1. **先查客户端对不对**：Claude Code 的命令只在 Claude Code 里有效，Codex 的 TOML 只在 Codex 里有效。
+2. **再查市场来源**：`/plugin marketplace list` 里有没有 `zhaowen-claudemod`；Codex 侧 `~/.codex/config.toml` 里 `[marketplaces.zhaowen-codexplugin]` 的 `source` 是否指向真实存在的本地路径。
+3. **再查插件是否启用**：Claude 侧该插件是否已 install；Codex 侧 `[plugins."…@…"]` 是否 `enabled = true`。
+4. **以上都对，才轮到密钥** `DEEPSEEK_API_KEY`。
+
+三种现象要分清：
+
+| 现象 | 怎么认出来 | 处理 |
+|---|---|---|
+| **没装上** | `/plugin` 列表里没有该插件；`/plugin install` 报找不到市场；Codex 里 `/balance` 不认、工具列表里没有 `deepseek_balance` | 回到上面 1–3 步查客户端 / 市场来源 / 是否启用 |
+| **已装但缺凭据** | 工具原话：`没有找到 DeepSeek 的 API key。查过：环境变量 DEEPSEEK_API_KEY、以及 ~/.claude/settings.json 里的 env。…`（`server.mjs` 第 70–78 行） | 设好 `DEEPSEEK_API_KEY`，**然后重启 Codex**——MCP 子进程只在启动时读环境变量；或写进 `~/.claude/settings.json` 的 `env` |
+| **服务暂不可用** | `DeepSeek 请求超时。` / `无法读取 DeepSeek 响应。` / `DeepSeek 返回 HTTP 5xx`；401 会附带「密钥来源为 …」 | 网络或服务侧问题，稍后重试；只有 HTTP 401 才回头怀疑 key 写错 |
+
+例外一种不算错：`账户报告没有可用余额。`（`server.mjs` 第 103–105 行，`isError: false`）——这是正常结果，意思是余额为 0，不是程序坏了。
+
+## 密钥从哪来
 
 `deepseek-balance` 按顺序找，找到就用：
 
@@ -48,6 +103,8 @@ enabled = true
 2. `~/.claude/settings.json` 里的 `env.DEEPSEEK_API_KEY`
 
 Codex 插件不再使用通用的 `ANTHROPIC_AUTH_TOKEN`。如曾依赖该回退，请显式配置专用密钥并重启 Codex。
+
+（出处：`server.mjs` 第 19 行 `KEY_VARS = ['DEEPSEEK_API_KEY']`、第 43–51 行先看环境变量再看设置；`plugins/deepseek-balance/.mcp.json` 第 11–13 行把这个变量转发给 MCP 子进程。）
 
 ## 两边形态不一样（这是两个市场并存的原因）
 
